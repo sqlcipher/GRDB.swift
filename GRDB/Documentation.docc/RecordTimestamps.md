@@ -8,7 +8,7 @@ Some applications want to record creation and modification dates of database rec
 
 > Note: Creation and modification dates can be automatically handled by [SQLite triggers](https://www.sqlite.org/lang_createtrigger.html). We'll explore a different technique, though.
 >
-> This is not an advice against triggers, and you won't feel hindered in any way if you prefer to use triggers. Still, consider:
+> This is not advice against triggers, and you won't feel hindered in any way if you prefer to use triggers. Still, consider:
 >
 > - A trigger does not suffer any exception, when some applications eventually want to fine-tune timestamps, or to perform migrations without touching timestamps.
 > - The current time, according to SQLite, is not guaranteed to be constant in a given transaction. This may create undesired timestamp variations. We'll see below how GRDB provides a date that is constant at any point during a transaction.
@@ -155,7 +155,7 @@ Again, we use ``Database/transactionDate``, so that all modified players get the
 When you fetch timestamped records from the database, it may be inconvenient to deal with optional dates, even though the database columns are guaranteed to be not null:
 
 ```swift
-let player = try dbQueue.read { db 
+let player = try dbQueue.read { db in
     try Player.find(db, key: 1)
 }
 player.creationDate     // optional 😕
@@ -210,7 +210,7 @@ Usage:
 
 ```swift
 // Fetch
-try dbQueue.read { db 
+try dbQueue.read { db in
     let persistedPlayer = try PersistedPlayer.find(db, id: 1)
     persistedPlayer.creationDate     // not optional
     persistedPlayer.modificationDate // not optional
@@ -383,7 +383,7 @@ extension TimestampedRecord {
     ///
     /// ```swift
     /// try dbQueue.write { db in
-    ///     var player = Player.find(db, id: 1)
+    ///     var player = try Player.find(db, id: 1)
     ///     let modified = try player.updateChangesWithTimestamp(db) {
     ///         $0.score = 1000
     ///     }

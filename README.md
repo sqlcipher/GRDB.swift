@@ -24,7 +24,7 @@ The [SQLCipher community forum](https://discuss.zetetic.net/c/sqlcipher) is a go
     <a href="https://github.com/groue/GRDB.swift/actions/workflows/CI.yml"><img alt="CI Status" src="https://github.com/groue/GRDB.swift/actions/workflows/CI.yml/badge.svg?branch=master"></a>
 </p>
 
-**Latest release**: June 18, 2026 • [version 7.11.1](https://github.com/groue/GRDB.swift/tree/v7.11.1) • [CHANGELOG](CHANGELOG.md) • [Migrating From GRDB 6 to GRDB 7](Documentation/GRDB7MigrationGuide.md)
+**Latest release**: November 1, 2026 • [version 7.12.0](https://github.com/groue/GRDB.swift/tree/v7.12.0) • [CHANGELOG](CHANGELOG.md) • [Migrating From GRDB 6 to GRDB 7](Documentation/GRDB7MigrationGuide.md)
 
 **Requirements**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+ &bull; SQLite 3.20.0+ &bull; Swift 6.1+ / Xcode 16.3+
 
@@ -210,7 +210,7 @@ try dbQueue.write { db in
     player.score += 10
     try player.update(db)
     
-    try player.updateChanges { $0.score += 10 }
+    try player.updateChanges(db) { $0.score += 10 }
     
     // Delete a record
     try player.delete(db)
@@ -362,7 +362,7 @@ See [Custom SQLite builds](Documentation/CustomSQLiteBuilds.md) for the installa
 
 The [Swift Package Manager](https://swift.org/package-manager/) automates the distribution of Swift code. To use GRDB with SPM, add a dependency to `https://github.com/groue/GRDB.swift.git`
 
-GRDB offers two libraries, `GRDB` and `GRDB-dynamic`. Pick only one. When in doubt, prefer `GRDB`. The `GRDB-dynamic` library can reveal useful if you are going to link it with multiple targets within your app and only wish to link to a shared, dynamic framework once. See [How to link a Swift Package as dynamic](https://forums.swift.org/t/how-to-link-a-swift-package-as-dynamic/32062) for more information.
+GRDB offers two libraries, `GRDB` and `GRDB-dynamic`. Pick only one. When in doubt, prefer `GRDB`. The `GRDB-dynamic` library can prove useful if you are going to link it with multiple targets within your app and only wish to link to a shared, dynamic framework once. See [How to link a Swift Package as dynamic](https://forums.swift.org/t/how-to-link-a-swift-package-as-dynamic/32062) for more information.
 
 > **Note**: Linux support is provided by contributors. It is not automatically tested, and not officially maintained. If you notice a build or runtime failure on Linux, please open a pull request with the necessary fix, thank you!
 
@@ -486,11 +486,10 @@ try dbQueue.write { db in
     try db.execute(
         sql: "UPDATE player SET score = :score WHERE id = :id",
         arguments: ["score": 1000, "id": 1])
-    }
 }
 ```
 
-The `?` and colon-prefixed keys like `:score` in the SQL query are the **statements arguments**. You pass arguments with arrays or dictionaries, as in the example above. See [Values](#values) for more information on supported arguments types (Bool, Int, String, Date, Swift enums, etc.), and [`StatementArguments`] for a detailed documentation of SQLite arguments.
+The `?` and colon-prefixed keys like `:score` in the SQL query are the **statement arguments**. You pass arguments with arrays or dictionaries, as in the example above. See [Values](#values) for more information on supported argument types (Bool, Int, String, Date, Swift enums, etc.), and [`StatementArguments`] for a detailed documentation of SQLite arguments.
 
 You can also embed query arguments right into your SQL queries, with [`execute(literal:)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/database/execute(literal:)), as in the example below. See [SQL Interpolation] for more details.
 
@@ -648,7 +647,7 @@ try Row.fetchOne(...)    // Row?
 
 **Whenever you consume several rows from the database, you can fetch an Array, a Set, or a Cursor**.
 
-The `fetchAll()` and `fetchSet()` methods return regular Swift array and sets, that you iterate like all other arrays and sets:
+The `fetchAll()` and `fetchSet()` methods return regular Swift arrays and sets, that you iterate like all other arrays and sets:
 
 ```swift
 try dbQueue.read { db in
@@ -696,11 +695,11 @@ try dbQueue.read { db in
 
 - **Cursors iterate database results in a lazy fashion**, and don't consume much memory. Arrays and sets contain copies of database values, and may take a lot of memory when there are many fetched results.
 
-- **Cursors are granted with direct access to SQLite,** unlike arrays and sets that have to take the time to copy database values. If you look after extra performance, you may prefer cursors.
+- **Cursors are granted with direct access to SQLite,** unlike arrays and sets that have to take the time to copy database values. If you look for extra performance, you may prefer cursors.
 
 - **Cursors can feed Swift collections.**
     
-    You will most of the time use `fetchAll` or `fetchSet` when you want an array or a set. For more specific needs, you may prefer one of the initializers below. All of them accept an extra optional `minimumCapacity` argument which helps optimizing your app when you have an idea of the number of elements in a cursor (the built-in `fetchAll` and `fetchSet` do not perform such an optimization).
+    You will most of the time use `fetchAll` or `fetchSet` when you want an array or a set. For more specific needs, you may prefer one of the initializers below. All of them accept an extra optional `minimumCapacity` argument which helps optimize your app when you have an idea of the number of elements in a cursor (the built-in `fetchAll` and `fetchSet` do not perform such an optimization).
     
     **Arrays** and all types conforming to `RangeReplaceableCollection`:
     
@@ -740,7 +739,7 @@ try dbQueue.read { db in
         .forEach { url in print(url) }
     
     // An efficient cursor of coordinates:
-    let locations = try Row.
+    let locations = try Row
         .fetchCursor(db, sql: "SELECT latitude, longitude FROM place")
         .map { row in
             CLLocationCoordinate2D(latitude: row[0], longitude: row[1])
@@ -760,7 +759,7 @@ try dbQueue.read { db in
         }
         ```
     
-    - Don't turn a cursor of `Row` into an array or a set. You would not get the distinct rows you expect. To get a array of rows, use `Row.fetchAll(...)`. To get a set of rows, use `Row.fetchSet(...)`. Generally speaking, make sure you copy a row whenever you extract it from a cursor for later use: `row.copy()`.
+    - Don't turn a cursor of `Row` into an array or a set. You would not get the distinct rows you expect. To get an array of rows, use `Row.fetchAll(...)`. To get a set of rows, use `Row.fetchSet(...)`. Generally speaking, make sure you copy a row whenever you extract it from a cursor for later use: `row.copy()`.
 
 If you don't see, or don't care about the difference, use arrays. If you care about memory and performance, use cursors when appropriate.
 
@@ -810,11 +809,11 @@ let rows = try Row.fetchAll(db,
     arguments: ["name": "Arthur"])
 ```
 
-See [Values](#values) for more information on supported arguments types (Bool, Int, String, Date, Swift enums, etc.), and [`StatementArguments`] for a detailed documentation of SQLite arguments.
+See [Values](#values) for more information on supported argument types (Bool, Int, String, Date, Swift enums, etc.), and [`StatementArguments`] for a detailed documentation of SQLite arguments.
 
 Unlike row arrays that contain copies of the database rows, row cursors are close to the SQLite metal, and require a little care:
 
-> **Note**: **Don't turn a cursor of `Row` into an array or a set**. You would not get the distinct rows you expect. To get a array of rows, use `Row.fetchAll(...)`. To get a set of rows, use `Row.fetchSet(...)`. Generally speaking, make sure you copy a row whenever you extract it from a cursor for later use: `row.copy()`.
+> **Note**: **Don't turn a cursor of `Row` into an array or a set**. You would not get the distinct rows you expect. To get an array of rows, use `Row.fetchAll(...)`. To get a set of rows, use `Row.fetchSet(...)`. Generally speaking, make sure you copy a row whenever you extract it from a cursor for later use: `row.copy()`.
 
 
 #### Column Values
@@ -1307,7 +1306,7 @@ DatabaseDateComponents reads date components from all [date formats supported by
 DatabaseDateComponents can be stored and fetched from the database just like other [values](#values):
 
 ```swift
-let components = DateComponents()
+var components = DateComponents()
 components.year = 1973
 components.month = 9
 components.day = 18
@@ -1392,7 +1391,7 @@ Here is how GRDB supports the various data types supported by SQLite:
 
 **UUID** can be stored and fetched from the database just like other [values](#values).
 
-GRDB stores uuids as 16-bytes data blobs, and decodes them from both 16-bytes data blobs and strings such as "E621E1F8-C36C-495A-93FC-0C247A3E6E5F".
+GRDB stores uuids as 16-byte data blobs, and decodes them from both 16-byte data blobs and strings such as "E621E1F8-C36C-495A-93FC-0C247A3E6E5F".
 
 
 ### Swift Enums
@@ -1533,8 +1532,8 @@ try Double.fetchOne(db, sql: "SELECT sqrt(-1)")!
 **Use custom functions in the [query interface](#the-query-interface):**
 
 ```swift
-// SELECT reverseString("name") FROM player
-Player.select { reverseString($0.name) }
+// SELECT reverse("name") FROM player
+Player.select { reverse($0.name) }
 ```
 
 
@@ -1657,7 +1656,7 @@ try dbQueue.read { db in
 Records
 =======
 
-**On top of the [SQLite API](#sqlite-api), GRDB provides protocols** that help manipulating database rows as regular objects named "records":
+**On top of the [SQLite API](#sqlite-api), GRDB provides protocols** that help manipulate database rows as regular objects named "records":
 
 ```swift
 try dbQueue.write { db in
@@ -1701,9 +1700,9 @@ See more [examples of record definitions](#examples-of-record-definitions) below
 
 > Note: if you are familiar with Core Data's NSManagedObject or Realm's Object, you may experience a cultural shock: GRDB records are not uniqued, do not auto-update, and do not lazy-load. This is both a purpose, and a consequence of protocol-oriented programming.
 >
-> Tip: The [Recommended Practices for Designing Record Types](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/recordrecommendedpractices) guide provides general guidance..
+> Tip: The [Recommended Practices for Designing Record Types](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/recordrecommendedpractices) guide provides general guidance.
 >
-> Tip: See the [Demo Applications] for sample apps that uses records.
+> Tip: See the [Demo Applications] for sample apps that use records.
 
 **Overview**
 
@@ -1761,7 +1760,7 @@ let italy = try Country.find(db, id: "IT")      // Country
 
 :point_right: Fetching from raw SQL is available for types that adopt the [FetchableRecord] protocol.
 
-:point_right: Fetching without SQL, using the [query interface](#the-query-interface), is available for types that adopt both [FetchableRecord] and [TableRecord] protocol.
+:point_right: Fetching without SQL, using the [query interface](#the-query-interface), is available for types that adopt both [FetchableRecord] and [TableRecord] protocols.
 
 
 ### Updating Records
@@ -1825,7 +1824,7 @@ To count records, call the `fetchCount` method:
 let playerCount: Int = try Player.fetchCount(db)
 
 let playerWithEmailCount: Int = try Player
-    .filter { $0.email == nil }
+    .filter { $0.email != nil }
     .fetchCount(db)
 ```
 
@@ -1881,7 +1880,7 @@ Details follow:
     
     try dbQueue.read { db in
         let places = try Place.order(\.title).fetchAll(db)
-        let paris = try Place.fetchOne(id: 1)
+        let paris = try Place.fetchOne(db, id: 1)
     }
     ```
 
@@ -1891,7 +1890,7 @@ Details follow:
     struct Place : PersistableRecord { ... }
     
     try dbQueue.write { db in
-        try Place.delete(db, id: 1)
+        try Place.deleteOne(db, id: 1)
         try Place(...).insert(db)
     }
     ```
@@ -1973,7 +1972,7 @@ See [fetching methods](#fetching-methods) for information about the `fetchCursor
 
 > **Note**: for performance reasons, the same row argument to `init(row:)` is reused during the iteration of a fetch query. If you want to keep the row for later use, make sure to store a copy: `self.row = row.copy()`.
 
-> **Note**: The `FetchableRecord.init(row:)` initializer fits the needs of most applications. But some application are more demanding than others. When FetchableRecord does not exactly provide the support you need, have a look at the [Beyond FetchableRecord] chapter.
+> **Note**: The `FetchableRecord.init(row:)` initializer fits the needs of most applications. But some applications are more demanding than others. When FetchableRecord does not exactly provide the support you need, have a look at the [Beyond FetchableRecord] chapter.
 
 
 ## TableRecord Protocol
@@ -2024,7 +2023,7 @@ When a type adopts both TableRecord and [FetchableRecord](#fetchablerecord-proto
 let paris = try Place.filter { $0.name == "Paris" }.fetchOne(db)
 ```
 
-TableRecord can also fetch deal with primary and unique keys: see [Fetching by Key](#fetching-by-key) and [Testing for Record Existence](#testing-for-record-existence).
+TableRecord can also deal with primary and unique keys: see [Fetching by Key](#fetching-by-key) and [Testing for Record Existence](#testing-for-record-existence).
 
 
 ## PersistableRecord Protocol
@@ -2144,11 +2143,11 @@ try place.updateChanges(db) { $0.isFavorite = true }
 
 // INSERT or UPDATE
 try place.save(db)
-let savedPlace = place.saved(db) // non-mutating
+let savedPlace = try place.saved(db) // non-mutating
 
 // UPSERT
 try place.upsert(db)
-let insertedPlace = place.upsertAndFetch(db)
+let insertedPlace = try place.upsertAndFetch(db)
 
 // DELETE
 try place.delete(db)
@@ -2181,11 +2180,11 @@ For more information about batch updates, see [Update Requests](#update-requests
 
 - `save` makes sure your values are stored in the database. It performs an UPDATE if the record has a non-null primary key, and then, if no row was modified, an INSERT. It directly performs an INSERT if the record has no primary key, or a null primary key.
 
-- `delete` and `deleteOne` returns whether a database row was deleted or not. `deleteAll` returns the number of deleted rows. `updateAll` returns the number of updated rows. `updateChanges` returns whether a database row was updated or not.
+- `delete` and `deleteOne` return whether a database row was deleted or not. `deleteAll` returns the number of deleted rows. `updateAll` returns the number of updated rows. `updateChanges` returns whether a database row was updated or not.
 
 **All primary keys are supported**, including composite primary keys that span several columns, and the [hidden `rowid` column](https://www.sqlite.org/rowidtable.html).
 
-**To customize persistence methods**, you provide [Persistence Callbacks], described below. Do not attempt at overriding the ready-made persistence methods.
+**To customize persistence methods**, you provide [Persistence Callbacks], described below. Do not attempt to override the ready-made persistence methods.
 
 ### Upsert
 
@@ -2193,7 +2192,7 @@ For more information about batch updates, see [Update Requests](#update-requests
 
 > **Note**: Upsert apis are available from SQLite 3.35.0+: iOS 15.0+, macOS 12.0+, tvOS 15.0+, watchOS 8.0+, or with a [custom SQLite build] or [SQLCipher](#encryption).
 >
-> **Note**: With regard to [persistence callbacks](#available-callbacks), an upsert behaves exactly like an insert. In particular: the `aroundInsert(_:)` and `didInsert(_:)` callbacks reports the rowid of the inserted or updated row; `willUpdate`, `aroundUpdate`, `didUpdate` are not called.
+> **Note**: With regard to [persistence callbacks](#available-callbacks), an upsert behaves exactly like an insert. In particular: the `aroundInsert(_:)` and `didInsert(_:)` callbacks report the rowid of the inserted or updated row; `willUpdate`, `aroundUpdate`, `didUpdate` are not called.
 
 [PersistableRecord] provides three upsert methods:
 
@@ -2227,9 +2226,9 @@ For more information about batch updates, see [Update Requests](#update-requests
     
     - `onConflict`: the "conflict target" is the array of columns in the uniqueness constraint (primary key or unique index) that triggers the upsert.
         
-        If empty (the default), all uniqueness constraint are considered.
+        If empty (the default), all uniqueness constraints are considered.
     
-    - `doUpdate`: a closure that returns columns assignments to perform in case of conflict. Depending on the `options` parameter, other columns are overwritten with the inserted values, or not.
+    - `doUpdate`: a closure that returns column assignments to perform in case of conflict. Depending on the `updating` parameter, other columns are overwritten with the inserted values, or not.
         
         By default, all inserted columns but the primary key and the conflict target are overwritten.
     
@@ -2240,7 +2239,7 @@ For more information about batch updates, see [Update Requests](#update-requests
     //   word TEXT NOT NULL PRIMARY KEY,
     //   kind TEXT NOT NULL,
     //   isTainted BOOLEAN DEFAULT 0,
-    //   count INT DEFAULT 1))
+    //   count INT DEFAULT 1)
     struct Vocabulary: Encodable, PersistableRecord {
         var word: String
         var kind: String
@@ -2271,7 +2270,7 @@ For more information about batch updates, see [Update Requests](#update-requests
     //   text = excluded.text,
     //   date = MAX(date, excluded.date)
     // RETURNING *
-    let upserted = try message.upsertAndFetch(doUpdate: { excluded in
+    let upserted = try message.upsertAndFetch(db, doUpdate: { excluded in
         // keep the maximum date in case of conflict
         [Column("date").set(to: max(Column("date"), excluded["date"]))]
     })
@@ -2283,11 +2282,11 @@ For more information about batch updates, see [Update Requests](#update-requests
 
 ### Persistence Methods and the `RETURNING` clause
 
-SQLite is able to return values from a inserted, updated, or deleted row, with the [`RETURNING` clause](https://www.sqlite.org/lang_returning.html).
+SQLite is able to return values from an inserted, updated, or deleted row, with the [`RETURNING` clause](https://www.sqlite.org/lang_returning.html).
 
 > **Note**: Support for the `RETURNING` clause is available from SQLite 3.35.0+: iOS 15.0+, macOS 12.0+, tvOS 15.0+, watchOS 8.0+, or with a [custom SQLite build] or [SQLCipher](#encryption).
 
-The `RETURNING` clause helps dealing with database features such as auto-incremented ids, default values, and [generated columns](https://sqlite.org/gencol.html). You can, for example, insert a few columns and fetch the default or generated ones in one step.
+The `RETURNING` clause helps deal with database features such as auto-incremented ids, default values, and [generated columns](https://sqlite.org/gencol.html). You can, for example, insert a few columns and fetch the default or generated ones in one step.
 
 GRDB uses the `RETURNING` clause in all persistence methods that contain `AndFetch` in their name.
 
@@ -2403,7 +2402,7 @@ let updatedScores = try Int.fetchAll(statement)
 
 Your custom type may want to perform extra work when the persistence methods are invoked.
 
-To this end, your record type can implement **persistence callbacks**. Callbacks are methods that get called at certain moments of a record's life cycle. With callbacks it is possible to write code that will run whenever an record is inserted, updated, or deleted.
+To this end, your record type can implement **persistence callbacks**. Callbacks are methods that get called at certain moments of a record's life cycle. With callbacks it is possible to write code that will run whenever a record is inserted, updated, or deleted.
 
 In order to use a callback method, you need to provide its implementation. For example, a frequently used callback is `didInsert`, in the case of auto-incremented database ids:
 
@@ -2424,7 +2423,7 @@ try dbQueue.write { db in
 }
 ```
 
-Callbacks can also help implementing record validation:
+Callbacks can also help implement record validation:
 
 ```swift
 struct Link: PersistableRecord {
@@ -2474,7 +2473,7 @@ In the `MutablePersistableRecord` protocol, `willInsert` and `didInsert` are mut
 
 > **Note**: The `record.save(_:)` method performs an UPDATE if the record has a non-null primary key, and then, if no row was modified, an INSERT. It directly performs an INSERT if the record has no primary key, or a null primary key. It triggers update and/or insert callbacks accordingly.
 >
-> **Warning**: Callbacks are only invoked from persistence methods called on record instances. Callbacks are not invoked when you call a type method, perform a batch operations, or execute raw SQL.
+> **Warning**: Callbacks are only invoked from persistence methods called on record instances. Callbacks are not invoked when you call a type method, perform a batch operation, or execute raw SQL.
 >
 > **Warning**: When a `did***` callback is invoked, do not assume that the change is actually persisted on disk, because the database may still be inside an uncommitted transaction. When you need to handle transaction completions, use the [afterNextTransaction(onCommit:onRollback:)](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/database/afternexttransaction(oncommit:onrollback:)). For example:
 >
@@ -2696,7 +2695,7 @@ See [DatabaseColumnDecodingStrategy](https://swiftpackageindex.com/groue/GRDB.sw
 
 By default, [Codable Records] encode and decode their Data properties as blobs, and Date and UUID properties as described in the general [Date and DateComponents](#date-and-datecomponents) and [UUID](#uuid) chapters.
 
-To sum up: dates encode themselves in the "YYYY-MM-DD HH:MM:SS.SSS" format, in the UTC time zone, and decode a variety of date formats and timestamps. UUIDs encode themselves as 16-bytes data blobs, and decode both 16-bytes data blobs and strings such as "E621E1F8-C36C-495A-93FC-0C247A3E6E5F".
+To sum up: dates encode themselves in the "YYYY-MM-DD HH:MM:SS.SSS" format, in the UTC time zone, and decode a variety of date formats and timestamps. UUIDs encode themselves as 16-byte data blobs, and decode both 16-byte data blobs and strings such as "E621E1F8-C36C-495A-93FC-0C247A3E6E5F".
 
 Those behaviors can be overridden:
 
@@ -2715,7 +2714,7 @@ protocol EncodableRecord {
 
 See [DatabaseDataDecodingStrategy](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasedatadecodingstrategy/), [DatabaseDateDecodingStrategy](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasedatedecodingstrategy/), [DatabaseDataEncodingStrategy](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasedataencodingstrategy/), [DatabaseDateEncodingStrategy](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasedateencodingstrategy/), and [DatabaseUUIDEncodingStrategy](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databaseuuidencodingstrategy/) to learn about all available strategies.
 
-There is no customization of uuid decoding, because UUID can already decode all its encoded variants (16-bytes blobs and uuid strings, both uppercase and lowercase).
+There is no customization of uuid decoding, because UUID can already decode all its encoded variants (16-byte blobs and uuid strings, both uppercase and lowercase).
 
 Customized coding strategies apply:
 
@@ -2840,7 +2839,7 @@ See the [query interface](#the-query-interface) and [Recommended Practices for D
 
 **Records that adopt the [EncodableRecord] protocol can compare against other records, or against previous versions of themselves.**
 
-This helps avoiding costly UPDATE statements when a record has not been edited.
+This helps avoid costly UPDATE statements when a record has not been edited.
 
 - [The `updateChanges` Methods](#the-updatechanges-methods)
 - [The `databaseEquals` Method](#the-databaseequals-method)
@@ -2849,7 +2848,7 @@ This helps avoiding costly UPDATE statements when a record has not been edited.
 
 ### The `updateChanges` Methods
 
-The `updateChanges` methods perform a database update of the changed columns only (and does nothing if record has no change).
+The `updateChanges` methods perform a database update of the changed columns only (and do nothing if record has no change).
 
 - `updateChanges(_:from:)`
 
@@ -2928,7 +2927,7 @@ GRDB records come with many default behaviors, that are designed to fit most sit
 
 - [JSON Columns]: control the format of JSON columns.
 - [Column Names Coding Strategies]: control how coding keys are turned into column names
-- [Date and UUID Coding Strategies]: control the format of Date and UUID properties in your Codable records.
+- [Data, Date, and UUID Coding Strategies]: control the format of Date and UUID properties in your Codable records.
 - [The userInfo Dictionary]: adapt your Codable implementation for the database.
 
 
@@ -2936,11 +2935,11 @@ GRDB records come with many default behaviors, that are designed to fit most sit
 
 **Insertions and updates can create conflicts**: for example, a query may attempt to insert a duplicate row that violates a unique index.
 
-Those conflicts normally end with an error. Yet SQLite let you alter the default behavior, and handle conflicts with specific policies. For example, the `INSERT OR REPLACE` statement handles conflicts with the "replace" policy which replaces the conflicting row instead of throwing an error.
+Those conflicts normally end with an error. Yet SQLite lets you alter the default behavior, and handle conflicts with specific policies. For example, the `INSERT OR REPLACE` statement handles conflicts with the "replace" policy which replaces the conflicting row instead of throwing an error.
 
 The [five different policies](https://www.sqlite.org/lang_conflict.html) are: abort (the default), replace, rollback, fail, and ignore.
 
-**SQLite let you specify conflict policies at two different places:**
+**SQLite lets you specify conflict policies at two different places:**
 
 - In the definition of the database table:
     
@@ -2985,7 +2984,7 @@ protocol MutablePersistableRecord {
     /// inserted or updated.
     ///
     /// This property is optional: its default value uses the ABORT
-    /// policy for both insertions and updates, so that GRDB generate
+    /// policy for both insertions and updates, so that GRDB generates
     /// regular INSERT and UPDATE queries.
     static var persistenceConflictPolicy: PersistenceConflictPolicy { get }
 }
@@ -3006,9 +3005,9 @@ try player.insert(db)
 > // How to detect failed `INSERT OR IGNORE`:
 > // INSERT OR IGNORE INTO player ... RETURNING *
 > do {
->     let insertedPlayer = try player.insertAndFetch(db) {
+>     let insertedPlayer = try player.insertAndFetch(db)
 >     // Successful insertion
-> catch RecordError.recordNotFound {
+> } catch RecordError.recordNotFound {
 >     // Failed insertion due to IGNORE policy
 > }
 > ```
@@ -3200,7 +3199,7 @@ extension Place: TableRecord {
         [
             Columns.id,
             Columns.title,
-            Columns.favorite,
+            Columns.isFavorite,
             Columns.latitude,
             Columns.longitude,
         ]
@@ -3394,7 +3393,7 @@ You can now build requests with the following methods: `all`, `none`, `select`, 
     Player.select(\.name, as: String.self)
     ```
 
-- [`selectID()`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/queryinterfacerequest/selectID()) is available on [Identifiable Records]. It supports all tables that have a single-column primary key:
+- [`selectID()`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/queryinterfacerequest/selectid()) is available on [Identifiable Records]. It supports all tables that have a single-column primary key:
 
     ```swift
     // SELECT id FROM player
@@ -3421,7 +3420,7 @@ You can now build requests with the following methods: `all`, `none`, `select`, 
     Team.annotated(with: Team.players.count)
     ```
 
-- [`annotated(withRequired: association)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/joinablerequest/annotated(withrequired:)) and [`annotated(withOptional: association)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/joinablerequest/annotated(withoptional:)) extends the selection with [Associations].
+- [`annotated(withRequired: association)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/joinablerequest/annotated(withrequired:)) and [`annotated(withOptional: association)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/joinablerequest/annotated(withoptional:)) extend the selection with [Associations].
     
     ```swift
     // SELECT player.*, team.color
@@ -3529,7 +3528,7 @@ You can now build requests with the following methods: `all`, `none`, `select`, 
     SQLite considers NULL values to be smaller than any other values for sorting purposes. Hence, NULLs naturally appear at the beginning of an ascending ordering and at the end of a descending ordering. With a [custom SQLite build], this can be changed using `.ascNullsLast` and `.descNullsFirst`:
     
     ```swift
-    // SELECT * FROM player ORDER BY score ASC NULLS LAST
+    // SELECT * FROM player ORDER BY name ASC NULLS LAST
     Player.order(\.name.ascNullsLast)
     ```
     
@@ -3540,7 +3539,7 @@ You can now build requests with the following methods: `all`, `none`, `select`, 
     Player.order(\.score).order(\.name)
     ```
 
-- [`reversed()`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/orderedrequest/reversed()) reverses the eventual orderings.
+- [`reversed()`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/orderedrequest/reversed()) reverses the orderings, if any.
     
     ```swift
     // SELECT * FROM player ORDER BY score ASC, name DESC
@@ -3619,7 +3618,7 @@ You can refine requests by chaining those methods:
 Player.order(\.name).filter { $0.email != nil }
 ```
 
-The `select`, `order`, `group`, and `limit` methods ignore and replace previously applied selection, orderings, grouping, and limits. On the opposite, `filter`, `matching`, and `having` methods extend the query:
+The `select`, `order`, `group`, and `limit` methods ignore and replace previously applied selection, orderings, grouping, and limits. Conversely, `filter`, `matching`, and `having` methods extend the query:
 
 ```swift
 Player                          // SELECT * FROM player
@@ -3633,7 +3632,7 @@ Player                          // SELECT * FROM player
 ```
 
 
-Raw SQL snippets are also accepted, with eventual [arguments](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/statementarguments):
+Raw SQL snippets are also accepted, with optional [arguments](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/statementarguments):
 
 ```swift
 // SELECT DATE(creationDate), COUNT(*) FROM player WHERE name = 'Arthur' GROUP BY date(creationDate)
@@ -3658,7 +3657,7 @@ let table = Table("player")
 let request = table.all()
 ```
 
-**The selection can be changed for each individual requests, or in the case of record-based requests, for all requests built from this record type.**
+**The selection can be changed for each individual request, or in the case of record-based requests, for all requests built from this record type.**
 
 The `select(...)` and `select(..., as:)` methods change the selection of a single request (see [Fetching from Requests] for detailed information):
 
@@ -3700,7 +3699,7 @@ struct Player : TableRecord {
 }
 
 // SELECT id, name FROM player
-let request = RestrictedPlayer.all()
+let request = Player.all()
 ```
 
 ```swift
@@ -3884,7 +3883,7 @@ GRDB comes with a Swift version of many SQLite [built-in operators](https://sqli
     To check if a subquery would return rows, call the `exists` method:
     
     ```swift
-    // Teams that have at least one other player
+    // Teams that have at least one player
     //
     //  SELECT * FROM team
     //  WHERE EXISTS (SELECT * FROM player WHERE teamId = team.id)
@@ -3931,7 +3930,7 @@ GRDB comes with a Swift version of many SQLite [built-in operators](https://sqli
     Player.filter { $0.email.like("%@example.com") }
     
     // SELECT * FROM book WHERE (title LIKE '%10\%%' ESCAPE '\')
-    Player.filter { $0.email.like("%10\\%%", escape: "\\") }
+    Book.filter { $0.title.like("%10\\%%", escape: "\\") }
     ```
     
     > **Note**: the SQLite LIKE operator is case-insensitive but not Unicode-aware. For example, the expression `'a' LIKE 'A'` is true but `'æ' LIKE 'Æ'` is false.
@@ -4040,7 +4039,7 @@ GRDB comes with a Swift version of many SQLite [built-in functions](https://sqli
     Instead, GRDB extends SQLite with SQL functions that call the Swift built-in string functions `capitalized`, `lowercased`, `uppercased`, `localizedCapitalized`, `localizedLowercased` and `localizedUppercased`:
     
     ```swift
-    Player.select { $0.name.uppercased() }
+    Player.select { $0.name.uppercased }
     ```
     
     > **Note**: When *comparing* strings, you'd rather use a [collation](#string-comparison):
@@ -4049,7 +4048,7 @@ GRDB comes with a Swift version of many SQLite [built-in functions](https://sqli
     > let name: String = ...
     >
     > // Not recommended
-    > Player.filter { $0.name.uppercased() == name.uppercased() }
+    > Player.filter { $0.name.uppercased == name.uppercased() }
     >
     > // Better
     > Player.filter { $0.name.collating(.caseInsensitiveCompare) == name }
@@ -4057,7 +4056,7 @@ GRDB comes with a Swift version of many SQLite [built-in functions](https://sqli
 
 - Custom SQL functions and aggregates
     
-    You can apply your own [custom SQL functions and aggregates](#custom-functions-):
+    You can apply your own [custom SQL functions and aggregates](#custom-sql-functions-and-aggregates):
     
     ```swift
     let myFunction = DatabaseFunction("myFunction", ...)
@@ -4096,7 +4095,7 @@ LIMIT ...    -- 9
     
     // SELECT IFNULL(name, 'O''Brien'), score FROM player
     let defaultName = "O'Brien"
-    let request = Player.select(sql: "IFNULL(name, ?), score", arguments: [suffix])
+    let request = Player.select(sql: "IFNULL(name, ?), score", arguments: [defaultName])
     ```
 
     The selection can be provided with [SQL Interpolation]:
@@ -4289,7 +4288,7 @@ You can also change the request so that it knows the type it has to fetch:
 ```swift
 try Player.find(db, id: 1)                   // Player
 try Player.fetchOne(db, id: 1)               // Player?
-try Country.fetchAll(db, ids: ["FR", "US"])  // [Countries]
+try Country.fetchAll(db, ids: ["FR", "US"])  // [Country]
 ```
 
 All record types can use `find(_:key:)`, `fetchOne(_:key:)`, `fetchAll(_:keys:)` and `fetchSet(_:keys:)` that apply conditions on primary and unique keys:
@@ -4450,7 +4449,7 @@ When the table has no explicit primary key, GRDB uses the [hidden `rowid` column
 
 ```swift
 // DELETE FROM document WHERE rowid = 1
-try Document.deleteOne(db, id: 1)             // Document?
+try Document.deleteOne(db, key: 1)            // Bool
 ```
 
 
@@ -4533,7 +4532,7 @@ try request.fetchOne(db)    // Player?
 try request.fetchCount(db)  // Int
 ```
 
-**When the query interface can not generate the SQL you need**, you can still fallback to [raw SQL](#fetch-queries):
+**When the query interface can not generate the SQL you need**, you can still fall back to [raw SQL](#fetch-queries):
 
 ```swift
 // Custom SQL is always welcome
@@ -4555,7 +4554,7 @@ try Player.customRequest().fetchAll(db) // [Player]
     extension Player {
         static func filter(color: Color) -> SQLRequest<Player> {
             SQLRequest<Player>(
-                sql: "SELECT * FROM player WHERE color = ?"
+                sql: "SELECT * FROM player WHERE color = ?",
                 arguments: [color])
         }
     }
@@ -4590,7 +4589,7 @@ try Player.customRequest().fetchAll(db) // [Player]
     try request.fetchAll(db)
     ```
 
-- The [`adapted(_:)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/fetchrequest/adapted(_:)) method eases the consumption of complex rows with row adapters. See [`RowAdapter`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/rowadapter) and [`splittingRowAdapters(columnCounts:)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/splittingrowadapters(columncounts:)) for a sample code that uses `adapted(_:)`.
+- The [`adapted(_:)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/fetchrequest/adapted(_:)) method eases the consumption of complex rows with row adapters. See [`RowAdapter`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/rowadapter) and [`splittingRowAdapters(columnCounts:)`](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/splittingrowadapters(columncounts:)) for sample code that uses `adapted(_:)`.
 
 
 Encryption
@@ -4760,7 +4759,7 @@ config.prepareDatabase { db in
 }
 ```
 
-This technique helps manages the lifetime of the passphrase, although keep in mind that the content of a String may remain intact in memory long after the object has been released.
+This technique helps manage the lifetime of the passphrase, although keep in mind that the content of a String may remain intact in memory long after the object has been released.
 
 For even better control over the lifetime of the passphrase in memory, use a Data object which natively provides the `resetBytes` function.
 
@@ -4843,7 +4842,7 @@ Applications are thus responsible for protecting database accesses when the pass
 
 **You can backup (copy) a database into another.**
 
-Backups can for example help you copying an in-memory database to and from a database file when you implement NSDocument subclasses.
+Backups can for example help you copy an in-memory database to and from a database file when you implement NSDocument subclasses.
 
 ```swift
 let source: DatabaseQueue = ...      // or DatabasePool
@@ -5030,14 +5029,14 @@ do {
     // The extended error code: 787 (SQLITE_CONSTRAINT_FOREIGNKEY)
     error.extendedResultCode
     
-    // The eventual SQLite message: FOREIGN KEY constraint failed
+    // The optional SQLite message: FOREIGN KEY constraint failed
     error.message
     
-    // The eventual erroneous SQL query
+    // The optional erroneous SQL query
     // "INSERT INTO pet (masterId, name) VALUES (?, ?)"
     error.sql
     
-    // The eventual SQL arguments
+    // The optional SQL arguments
     // [1, "Bobby"]
     error.arguments
     
@@ -5048,9 +5047,9 @@ do {
 }
 ```
 
-If you want to see statement arguments in the error description, [make statement arguments public](https://swiftpackageindex.com/groue/GRDB.swift/configuration/publicstatementarguments).
+If you want to see statement arguments in the error description, [make statement arguments public](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/configuration/publicstatementarguments).
 
-**SQLite uses [results codes](https://www.sqlite.org/rescode.html) to distinguish between various errors**.
+**SQLite uses [result codes](https://www.sqlite.org/rescode.html) to distinguish between various errors**.
 
 You can catch a DatabaseError and match on result codes:
 
@@ -5184,8 +5183,8 @@ They uncover programmer errors, false assumptions, and prevent misuses. Here are
     
     ```swift
     // fatal error: Database methods are not reentrant.
-    dbQueue.write { db in
-        dbQueue.write { db in
+    try dbQueue.write { db in
+        try dbQueue.write { db in
             ...
         }
     }
@@ -5225,12 +5224,12 @@ if let arguments = StatementArguments(arguments) {
     try statement.setArguments(arguments)
     
     var cursor = try Row.fetchCursor(statement)
-    while let row = try iterator.next() {
+    while let row = try cursor.next() {
         // Untrusted database content
         let dbValue: DatabaseValue = row[0]
         if dbValue.isNull {
             // Handle NULL
-        if let date = Date.fromDatabaseValue(dbValue) {
+        } else if let date = Date.fromDatabaseValue(dbValue) {
             // Handle valid date
         } else {
             // Handle invalid date
@@ -5308,7 +5307,7 @@ A collation can be applied to a table column. All comparisons involving this col
     
 ```swift
 try db.create(table: "player") { t in
-    // Guarantees case-insensitive email unicity
+    // Guarantees case-insensitive email uniqueness
     t.column("email", .text).unique().collate(.nocase)
     
     // Sort names in a localized case insensitive way
@@ -5319,14 +5318,14 @@ try db.create(table: "player") { t in
 let players = try Player.order(\.name).fetchAll(db)
 ```
 
-> **Warning**: SQLite *requires* host applications to provide the definition of any collation other than binary, nocase and rtrim. When a database file has to be shared or migrated to another SQLite library of platform (such as the Android version of your application), make sure you provide a compatible collation.
+> **Warning**: SQLite *requires* host applications to provide the definition of any collation other than binary, nocase and rtrim. When a database file has to be shared or migrated to another SQLite library or platform (such as the Android version of your application), make sure you provide a compatible collation.
 
 If you can't or don't want to define the comparison behavior of a column (see warning above), you can still use an explicit collation in SQL requests and in the [query interface](#the-query-interface):
 
 ```swift
 let collation = DatabaseCollation.localizedCaseInsensitiveCompare
 let players = try Player.fetchAll(db,
-    sql: "SELECT * FROM player ORDER BY name COLLATE \(collation.name))")
+    sql: "SELECT * FROM player ORDER BY name COLLATE \(collation.name)")
 let players = try Player.order { $0.name.collating(collation) }.fetchAll(db)
 ```
 
@@ -5334,7 +5333,7 @@ let players = try Player.order { $0.name.collating(collation) }.fetchAll(db)
 **You can also define your own collations**:
 
 ```swift
-let collation = DatabaseCollation("customCollation") { (lhs, rhs) -> NSComparisonResult in
+let collation = DatabaseCollation("customCollation") { (lhs, rhs) -> ComparisonResult in
     // return the comparison of lhs and rhs strings.
 }
 
@@ -5350,7 +5349,7 @@ let dbQueue = try DatabaseQueue(path: dbPath, configuration: config)
 
 ## Memory Management
 
-Both SQLite and GRDB use non-essential memory that help them perform better.
+Both SQLite and GRDB use non-essential memory that helps them perform better.
 
 You can reclaim this memory with the `releaseMemory` method:
 
@@ -5506,7 +5505,7 @@ try dbQueue.read { db in
 }
 ```
 
-Another option is to setup a tracing function that prints out the executed SQL requests. For example, provide a tracing function when you connect to the database:
+Another option is to set up a tracing function that prints out the executed SQL requests. For example, provide a tracing function when you connect to the database:
 
 ```swift
 // Prints all SQL statements
@@ -5522,7 +5521,7 @@ try dbQueue.read { db in
 }
 ```
 
-If you want to see statement arguments such as `'arthur@example.com'` in the logged statements, [make statement arguments public](https://swiftpackageindex.com/groue/GRDB.swift/configuration/publicstatementarguments).
+If you want to see statement arguments such as `'arthur@example.com'` in the logged statements, [make statement arguments public](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/configuration/publicstatementarguments).
 
 > **Note**: the generated SQL may change between GRDB releases, without notice: don't have your application rely on any specific SQL output.
 
@@ -5559,7 +5558,7 @@ try dbQueue.read { db in
 }
 ```
 
-If you want to see statement arguments such as `'arthur@example.com'` in the logged statements, [make statement arguments public](https://swiftpackageindex.com/groue/GRDB.swift/configuration/publicstatementarguments).
+If you want to see statement arguments such as `'arthur@example.com'` in the logged statements, [make statement arguments public](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/configuration/publicstatementarguments).
 
 ### What Are Experimental Features?
 
@@ -5567,7 +5566,7 @@ Since GRDB 1.0, all backwards compatibility guarantees of [semantic versioning](
 
 There is an exception, though: *experimental features*, marked with the "**:fire: EXPERIMENTAL**" badge. Those are advanced features that are too young, or lack user feedback. They are not stabilized yet.
 
-Those experimental features are not protected by semantic versioning, and may break between two minor releases of the library. To help them becoming stable, [your feedback](https://github.com/groue/GRDB.swift/issues) is greatly appreciated.
+Those experimental features are not protected by semantic versioning, and may break between two minor releases of the library. To help them become stable, [your feedback](https://github.com/groue/GRDB.swift/issues) is greatly appreciated.
 
 ### Does GRDB support library evolution and ABI stability?
 
@@ -5647,7 +5646,7 @@ let books: [Book] = try dbQueue.read { db in
 }
 ```
 
-This request uses a TableAlias in order to be able to filter on the eventual associated author. We make sure that the `Author.primaryKey` is nil, which is another way to say it does not exist: the book has no author.
+This request uses a TableAlias in order to be able to filter on the optional associated author. We make sure, with `!authorAlias.exists`, that the associated author does not exist: the book has no author.
 
 See [How do I filter records and only keep those that are associated to another record?](#how-do-i-filter-records-and-only-keep-those-that-are-associated-to-another-record) above for the opposite question.
 
@@ -5692,7 +5691,7 @@ struct BookInfo: Decodable, FetchableRecord {
 }
 
 let bookInfos: [BookInfo] = try dbQueue.read { db in
-    BookInfo.all().fetchAll(db)
+    try BookInfo.all().fetchAll(db)
 }
 ```
 
@@ -5710,7 +5709,7 @@ By using `asRequest(of:)`, you enhance the type-safety of your request.
 
 ### Why is ValueObservation not publishing value changes?
 
-Sometimes it looks that a [ValueObservation] does not notify the changes you expect.
+Sometimes it looks like a [ValueObservation] does not notify the changes you expect.
 
 There may be four possible reasons for this:
 
@@ -5755,7 +5754,7 @@ For example:
 
 If you happen to use the `ValueObservation.trackingConstantRegion(_:)` method and see a mismatch between the tracked region and your expectation, then change the definition of your observation by using `tracking(_:)`. You should witness that the logs which start with `tracked region` now evolve in order to include the expected changes, and that you get the expected notifications.
 
-If after all those steps (thanks you!), your observation is still failing you, please [open an issue](https://github.com/groue/GRDB.swift/issues/new) and provide a [minimal reproducible example](https://stackoverflow.com/help/minimal-reproducible-example)!
+If after all those steps (thank you!), your observation is still failing you, please [open an issue](https://github.com/groue/GRDB.swift/issues/new) and provide a [minimal reproducible example](https://stackoverflow.com/help/minimal-reproducible-example)!
 
 
 ## FAQ: Errors

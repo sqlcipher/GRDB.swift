@@ -23,7 +23,7 @@ We'll address all of those challenges below.
 
 ## Use the WAL mode
 
-In order to access a shared database, use a ``DatabasePool``. It opens the database in the [WAL mode], which helps sharing a database because it allows multiple processes to access the database concurrently.
+In order to access a shared database, use a ``DatabasePool``. It opens the database in the [WAL mode], which helps share a database because it allows multiple processes to access the database concurrently.
 
 It is also possible to use a ``DatabaseQueue``, with the `.wal` ``Configuration/journalMode``.
 
@@ -224,7 +224,7 @@ do {
 
 Post ``Database/resumeNotification`` in order to resume suspended databases. You can safely post this notification when the app comes back to foreground.
 
-In applications that use the background modes supported by iOS, post `resumeNotification` method from each and every background mode callback that may use the database, and don't forget to post `suspendNotification` again before the app turns suspended.
+In applications that use the background modes supported by iOS, post `resumeNotification` from each and every background mode callback that may use the database, and don't forget to post `suspendNotification` again before the app turns suspended.
 
 ## How to perform cross-process database observation
 
@@ -235,13 +235,17 @@ Whenever you need to notify other processes that the database has been changed, 
 ```swift
 // Notify all changes made to the database
 let observation = DatabaseRegionObservation(tracking: .fullDatabase)
-let observer = try observation.start(in: dbPool) { db in
+let cancellable = observation.start(in: dbPool) { error in
+    // Handle error
+} onChange: { db in
     // Notify other processes
 }
 
 // Notify changes made to the "player" and "team" tables only
 let observation = DatabaseRegionObservation(tracking: Player.all(), Team.all())
-let observer = try observation.start(in: dbPool) { db in
+let cancellable = observation.start(in: dbPool) { error in
+    // Handle error
+} onChange: { db in
     // Notify other processes
 }
 ```

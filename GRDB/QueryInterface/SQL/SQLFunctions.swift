@@ -367,7 +367,7 @@ public func total(
 /// total(Column("amount"), filter: Column("amount") > 0)
 /// ```
 ///
-/// See also ``total(_:)``.
+/// See also ``sum(_:)``.
 ///
 /// Related SQLite documentation: <https://www.sqlite.org/lang_aggfunc.html#sumunc>.
 @available(iOS 14, macOS 10.16, tvOS 14, *) // SQLite 3.30+
@@ -587,7 +587,7 @@ public func julianDay(_ value: some SQLSpecificExpressible, _ modifiers: SQLDate
 /// dateTime(Column("date"), .day(1))
 /// ```
 ///
-/// Related SQLite documentation:<https://www.sqlite.org/lang_datefunc.html>
+/// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
 public func dateTime(_ value: some SQLSpecificExpressible, _ modifiers: SQLDateModifier...) -> SQLExpression {
     .function("DATETIME", [value.sqlExpression] + modifiers.map(\.sqlExpression))
 }
