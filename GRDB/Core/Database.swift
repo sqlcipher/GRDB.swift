@@ -399,7 +399,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     var autocommitState = AutocommitState.on
     
     /// The date of the current transaction, wrapped in a result that is an
-    /// error if there was an error grabbing this date when the transaction has
+    /// error if there was an error grabbing this date when the transaction
     /// started.
     ///
     /// Invariant: `transactionDateResult` is nil iff connection is not
@@ -838,7 +838,18 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     func beginReadOnly() throws {
         if configuration.readonly { return }
         if readOnlyDepth == 0 {
-            try internalCachedStatement(sql: "PRAGMA query_only = 1").execute()
+            // We MUST ignore interruptions when we enter the read-only mode.
+            // An interruption could make the PRAGMA throw after it has
+            // enabled `query_only`. `readOnlyDepth` would not be increased,
+            // `endReadOnly()` would not run, and the user could not write
+            // with this database connection again.
+            //
+            // It's OK to ignore interruption, since interruption is
+            // concurrent and we can pretend it occurred before or after
+            // the PRAGMA.
+            try ignoringInterruption {
+                try internalCachedStatement(sql: "PRAGMA query_only = 1").execute()
+            }
         }
         readOnlyDepth += 1
     }
@@ -1499,7 +1510,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/lang_transaction.html>
     ///
-    /// - warning: This method is not reentrant: you can not nest transactions.
+    /// - warning: This method is not reentrant: you cannot nest transactions.
     ///   Use ``inSavepoint(_:)`` instead.
     ///
     /// - parameters:
@@ -1726,11 +1737,11 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     public func beginTransaction(_ kind: TransactionKind? = nil) throws {
         // SQLite throws an error for non-deferred transactions when read-only.
         // We prefer immediate transactions for writes, so that write
-        // transactions can not overlap. This reduces the opportunity for
+        // transactions cannot overlap. This reduces the opportunity for
         // SQLITE_BUSY, which is immediately thrown whenever a transaction
         // is upgraded after an initial read and a concurrent processes
         // has acquired the write lock beforehand. This SQLITE_BUSY error
-        // can not be avoided with a busy timeout.
+        // cannot be avoided with a busy timeout.
         //
         // See <https://github.com/groue/GRDB.swift/issues/1483>.
         let kind = kind ?? (isReadOnly ? .deferred : .immediate)
